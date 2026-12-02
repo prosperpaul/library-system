@@ -26,6 +26,7 @@ const getBooks = async (req, res) => {
 
     const books = await Book.find(query)
       .populate("authors")
+      .populate("borrowedBy", "name studentId")
       .skip(skip)
       .limit(limit);
 
