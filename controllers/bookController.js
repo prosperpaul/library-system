@@ -15,22 +15,26 @@ const createBook = async (req, res) => {
 // Get all books with pagination and search
 const getBooks = async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 100);
     const skip = (page - 1) * limit;
 
-    const search = req.query.search || "";
+    // Escape regex special characters so search text is matched literally
+    const search = String(req.query.search || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const query = search
       ? { title: { $regex: search, $options: "i" } }
       : {};
 
-    const books = await Book.find(query)
-      .populate("authors")
-      .populate("borrowedBy", "name studentId")
-      .skip(skip)
-      .limit(limit);
-
-    const total = await Book.countDocuments(query);
+    // Run the page query and the count at the same time
+    const [books, total] = await Promise.all([
+      Book.find(query)
+        .populate("authors")
+        .populate("borrowedBy", "name studentId")
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Book.countDocuments(query),
+    ]);
 
     res.status(200).json({
       total,
@@ -49,7 +53,8 @@ const getBook = async (req, res) => {
     const book = await Book.findById(req.params.id)
       .populate("authors")
       .populate("borrowedBy")
-      .populate("issuedBy");
+      .populate("issuedBy")
+      .lean();
 
     if (!book) return res.status(404).json({ message: "Book not found" });
 
@@ -93,10 +98,11 @@ const borrowBook = async (req, res) => {
 
     const { studentId, attendantId, returnDate } = req.body;
 
-    const student = await Student.findById(studentId);
+    const [student, attendant] = await Promise.all([
+      Student.exists({ _id: studentId }),
+      LibraryAttendant.exists({ _id: attendantId }),
+    ]);
     if (!student) return res.status(404).json({ message: "Student not found" });
-
-    const attendant = await LibraryAttendant.findById(attendantId);
     if (!attendant) return res.status(404).json({ message: "Attendant not found" });
 
     book.status = "OUT";
@@ -143,7 +149,8 @@ const getOverdueBooks = async (req, res) => {
     })
       .populate("authors")
       .populate("borrowedBy")
-      .populate("issuedBy");
+      .populate("issuedBy")
+      .lean();
 
     res.status(200).json(overdueBooks);
   } catch (error) {

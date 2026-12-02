@@ -3,6 +3,7 @@ const express = require("express");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
 const cors = require("cors");
+const compression = require("compression");
 
 dotenv.config();
 
@@ -40,6 +41,7 @@ app.use(cors({
   credentials: true
 }));
 
+app.use(compression());
 app.use(express.json());
 
 // Routes

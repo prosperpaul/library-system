@@ -14,7 +14,7 @@ const createAuthor = async (req, res) => {
 // Get all authors
 const getAuthors = async (req, res) => {
   try {
-    const authors = await Author.find();
+    const authors = await Author.find().lean();
     res.status(200).json(authors);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -24,7 +24,7 @@ const getAuthors = async (req, res) => {
 // Get single author
 const getAuthor = async (req, res) => {
   try {
-    const author = await Author.findById(req.params.id);
+    const author = await Author.findById(req.params.id).lean();
     if (!author) return res.status(404).json({ message: "Author not found" });
     res.status(200).json(author);
   } catch (error) {

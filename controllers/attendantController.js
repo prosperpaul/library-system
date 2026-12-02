@@ -13,7 +13,7 @@ const createAttendant = async (req, res) => {
 // Get all attendants
 const getAttendants = async (req, res) => {
   try {
-    const attendants = await LibraryAttendant.find();
+    const attendants = await LibraryAttendant.find().lean();
     res.status(200).json(attendants);
   } catch (error) {
     res.status(500).json({ message: error.message });

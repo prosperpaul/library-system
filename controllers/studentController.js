@@ -13,7 +13,7 @@ const createStudent = async (req, res) => {
 // Get all students
 const getStudents = async (req, res) => {
   try {
-    const students = await Student.find();
+    const students = await Student.find().lean();
     res.status(200).json(students);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -23,7 +23,7 @@ const getStudents = async (req, res) => {
 // Get single student
 const getStudent = async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findById(req.params.id).lean();
     if (!student) return res.status(404).json({ message: "Student not found" });
     res.status(200).json(student);
   } catch (error) {
