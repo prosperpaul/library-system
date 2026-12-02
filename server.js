@@ -5,15 +5,27 @@ const connectDB = require("./config/db");
 const cors = require("cors");
 
 dotenv.config();
+
+if (!process.env.JWT_SECRET) {
+  console.error("FATAL: JWT_SECRET is not set. Add it to your .env / Render environment.");
+  process.exit(1);
+}
+
 connectDB();
 
 const app = express();
 
+// Render sits behind a proxy: without this, every request appears to come
+// from the same IP and the login rate limiter blocks all users together.
+app.set("trust proxy", 1);
+
 // Allowed origins (frontend URLs)
 const allowedOrigins = [
-  "http://localhost:3001",                  // local frontend
-  "https://library-management-system-5.vercel.app" // hosted frontend
-];
+  "http://localhost:3000",                  // local frontend
+  "http://localhost:3001",                  // local frontend (alt port)
+  "https://library-management-system-5.vercel.app", // hosted frontend
+  process.env.FRONTEND_URL,
+].filter(Boolean);
 
 // CORS setup
 app.use(cors({

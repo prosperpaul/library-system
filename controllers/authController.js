@@ -10,7 +10,7 @@ const generateToken = (id) => {
 // Register
 const register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     const userExists = await User.findOne({ email });
     if (userExists) {
@@ -20,11 +20,16 @@ const register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    // Never trust a role sent by the client. The very first account becomes
+    // the admin (bootstrap); everyone else is an attendant. Promote others
+    // with: node scripts/makeAdmin.js <email>
+    const isFirstUser = (await User.countDocuments()) === 0;
+
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
-      role,
+      role: isFirstUser ? "admin" : "attendant",
     });
 
     res.status(201).json({
@@ -67,6 +72,7 @@ const login = async (req, res) => {
 };
 
 const crypto = require("crypto");
+const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 const { sendPasswordResetEmail } = require("../services/emailService");
 
 // Forgot password
@@ -80,7 +86,7 @@ const forgotPassword = async (req, res) => {
     }
 
     const resetToken = crypto.randomBytes(32).toString("hex");
-    user.resetPasswordToken = resetToken;
+    user.resetPasswordToken = hashToken(resetToken); // store only the hash
     user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
     await user.save();
 
@@ -98,7 +104,7 @@ const resetPassword = async (req, res) => {
     const { token, password } = req.body;
 
     const user = await User.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: hashToken(token),
       resetPasswordExpires: { $gt: Date.now() },
     });
 
