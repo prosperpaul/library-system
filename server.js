@@ -22,23 +22,27 @@ app.set("trust proxy", 1);
 
 // Allowed origins (frontend URLs)
 const allowedOrigins = [
-  "http://localhost:3000",                  // local frontend
-  "http://localhost:3001",                  // local frontend (alt port)
   "https://library-management-system-5.vercel.app", // hosted frontend
   process.env.FRONTEND_URL,
 ].filter(Boolean);
+
+// Next.js picks the next free port when 3000 is taken, so any local port is fine.
+const isLocal = (origin) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
 // CORS setup
 app.use(cors({
   origin: function(origin, callback){
     if(!origin) return callback(null, true); // allow mobile apps, curl
-    if(allowedOrigins.indexOf(origin) === -1){
+    if(!isLocal(origin) && allowedOrigins.indexOf(origin) === -1){
       const msg = `The CORS policy for this site does not allow access from the specified Origin.`;
       return callback(new Error(msg), false);
     }
     return callback(null, true);
   },
-  credentials: true
+  credentials: true,
+  // Let browsers remember the preflight check, so each page load does not
+  // pay for an extra round trip per request.
+  maxAge: 86400,
 }));
 
 app.use(compression());
@@ -58,11 +62,16 @@ app.get("/", (req, res) => {
 
 
 // Keep Render awake
-if (process.env.RENDER_URL) {
+// Render sets RENDER_EXTERNAL_URL itself, so this works without any setup.
+// Free services sleep after 15 minutes without traffic; ping every 10.
+const selfUrl = process.env.RENDER_EXTERNAL_URL || process.env.RENDER_URL;
+if (selfUrl && selfUrl.startsWith("https://")) {
   const https = require("https");
   setInterval(() => {
-    https.get(process.env.RENDER_URL);
-  }, 840000);
+    https
+      .get(selfUrl, (res) => res.resume())
+      .on("error", (err) => console.error("Keep-awake ping failed:", err.message));
+  }, 10 * 60 * 1000);
 }
 
 const PORT = process.env.PORT || 5000;

@@ -30,6 +30,7 @@ const getBooks = async (req, res) => {
       Book.find(query)
         .populate("authors")
         .populate("borrowedBy", "name studentId")
+        .sort({ _id: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),

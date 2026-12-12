@@ -15,6 +15,9 @@ const bookSchema = new mongoose.Schema({
       ref: "Author",
     },
   ],
+  publishedYear: {
+    type: Number,
+  },
   status: {
     type: String,
     enum: ["IN", "OUT"],

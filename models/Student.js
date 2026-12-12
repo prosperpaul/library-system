@@ -15,6 +15,9 @@ const studentSchema = new mongoose.Schema({
     unique: true,
     required: true,
   },
+  department: {
+    type: String,
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model("Student", studentSchema);

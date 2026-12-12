@@ -14,9 +14,10 @@ const { validateBook, validateBorrow } = require("../middleware/validate");
 const { protect, adminOnly } = require("../middleware/auth");
 
 router.post("/", protect, ...validateBook, createBook);
-router.get("/", getBooks);
+// Book records include who borrowed them, so reading them needs a login.
+router.get("/", protect, getBooks);
 router.get("/overdue", protect, getOverdueBooks);
-router.get("/:id", getBook);
+router.get("/:id", protect, getBook);
 router.put("/:id", protect, updateBook);
 router.delete("/:id", protect, adminOnly, deleteBook);
 router.post("/:id/borrow", protect, ...validateBorrow, borrowBook);

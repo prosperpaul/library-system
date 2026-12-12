@@ -10,6 +10,12 @@ const libraryAttendantSchema = new mongoose.Schema({
     unique: true,
     required: true,
   },
+  email: {
+    type: String,
+  },
+  shift: {
+    type: String,
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model("LibraryAttendant", libraryAttendantSchema);

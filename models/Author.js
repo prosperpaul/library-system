@@ -6,6 +6,9 @@ const authorSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  nationality: {
+    type: String,
+  },
   bio: {
     type: String,
   },
