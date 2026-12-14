@@ -27,6 +27,11 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  // Email sign-in code (see services/loginCodes.js). Only a hash is kept.
+  loginCodeHash: String,
+  loginCodeExpires: Date,
+  loginCodeTries: Number,
+  loginCodeSentAt: Date,
 }, { timestamps: true });
 
 module.exports = mongoose.model("User", userSchema);

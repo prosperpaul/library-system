@@ -18,6 +18,21 @@ const bookSchema = new mongoose.Schema({
   publishedYear: {
     type: Number,
   },
+  // What the book is about, e.g. "Novels". The app lists the usual ones.
+  category: {
+    type: String,
+    trim: true,
+  },
+  // A free, legal copy to read online (e.g. Project Gutenberg), if there is one
+  readUrl: {
+    type: String,
+    trim: true,
+  },
+  // Who it is for
+  audience: {
+    type: String,
+    enum: ["Children", "Teens", "College", "Adults"],
+  },
   status: {
     type: String,
     enum: ["IN", "OUT"],

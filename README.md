@@ -72,12 +72,38 @@ JWT_SECRET=your_jwt_secret_key
 npm run dev
 ```
 
+## 📧 Email and sign-in codes
+
+Optional settings in `.env` (or the Render dashboard):
+
+```
+EMAIL_USER=library@example.com      # the address emails come from
+EMAIL_PASS=gmail_app_password       # Gmail: works locally, blocked on Render's free plan
+BREVO_API_KEY=xkeysib-...           # Brevo (free): works on Render's free plan
+LOGIN_CODES=on                      # ask for an emailed code after the password
+```
+
+Render's free plan blocks normal email ports, so for password-reset emails and sign-in codes to work there, add a free [Brevo](https://www.brevo.com) API key and confirm the `EMAIL_USER` address as a sender in Brevo.
+
+`LOGIN_CODES=on` only takes effect when email is set up, so it can never lock everyone out. People can tick "Don't ask again on this device" to skip the code for 30 days; changing the password cancels that.
+
+## 📚 Adding books
+
+```
+node scripts/addBooks.js           # shows what would be added
+node scripts/addBooks.js --write   # adds the books in data/books.json
+```
+
+It only adds: existing books are kept, and running it again adds nothing twice. Books with a free public domain copy get a "Read online" link to Project Gutenberg. Do not run `npm run seed` on a real database: it deletes every book and author first.
+
 ## 🔐 Authentication Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | /auth/register | Register a new user |
-| POST | /auth/login | Login and get token |
+| POST | /auth/login | Login and get token, or a code challenge when sign-in codes are on |
+| POST | /auth/verify-login | Exchange the emailed 6-digit code for a token |
+| POST | /auth/resend-code | Send a new code (once a minute) |
 
 ## ✍️ Author Endpoints
 
