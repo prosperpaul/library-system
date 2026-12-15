@@ -9,18 +9,26 @@ const {
   borrowBook,
   returnBook,
   getOverdueBooks,
+  borrowSelf,
+  returnSelf,
+  myLoans,
 } = require("../controllers/bookController");
 const { validateBook, validateBorrow } = require("../middleware/validate");
-const { protect, adminOnly } = require("../middleware/auth");
+const { protect, adminOnly, staffOnly } = require("../middleware/auth");
 
-router.post("/", protect, ...validateBook, createBook);
-// Book records include who borrowed them, so reading them needs a login.
+router.post("/", protect, staffOnly, ...validateBook, createBook);
+// Book records say who borrowed them, so reading them needs a login.
+// Members get them without borrower names (see forViewer).
 router.get("/", protect, getBooks);
-router.get("/overdue", protect, getOverdueBooks);
+router.get("/overdue", protect, staffOnly, getOverdueBooks);
+router.get("/mine", protect, myLoans);
 router.get("/:id", protect, getBook);
-router.put("/:id", protect, updateBook);
+router.put("/:id", protect, staffOnly, updateBook);
 router.delete("/:id", protect, adminOnly, deleteBook);
-router.post("/:id/borrow", protect, ...validateBorrow, borrowBook);
-router.post("/:id/return", protect, returnBook);
+// Staff lend to anyone; members borrow and return for themselves.
+router.post("/:id/borrow", protect, staffOnly, ...validateBorrow, borrowBook);
+router.post("/:id/return", protect, staffOnly, returnBook);
+router.post("/:id/borrow-self", protect, borrowSelf);
+router.post("/:id/return-self", protect, returnSelf);
 
 module.exports = router;

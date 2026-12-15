@@ -1,9 +1,12 @@
 const Student = require("../models/Student");
 
+// The link to a member account is set by the server only (services/membership.js).
+const fields = ({ user, ...rest }) => rest;
+
 // Create student
 const createStudent = async (req, res) => {
   try {
-    const student = await Student.create(req.body);
+    const student = await Student.create(fields(req.body));
     res.status(201).json(student);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -34,7 +37,7 @@ const getStudent = async (req, res) => {
 // Update student
 const updateStudent = async (req, res) => {
   try {
-    const student = await Student.findByIdAndUpdate(req.params.id, req.body, {
+    const student = await Student.findByIdAndUpdate(req.params.id, fields(req.body), {
       new: true,
       runValidators: true,
     });

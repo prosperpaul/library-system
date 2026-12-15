@@ -1,9 +1,10 @@
 
 const express = require("express");
 const router = express.Router();
-const { register, login, verifyLogin, resendLoginCode, forgotPassword, resetPassword } = require("../controllers/authController");
+const { me, register, login, verifyLogin, resendLoginCode, forgotPassword, resetPassword } = require("../controllers/authController");
 const { body, validationResult } = require("express-validator");
 const rateLimit = require("express-rate-limit");
+const { protect } = require("../middleware/auth");
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -26,6 +27,8 @@ const validate = (req, res, next) => {
   }
   next();
 };
+
+router.get("/me", protect, me);
 
 router.post("/register", authLimiter, [
   body("name").notEmpty().withMessage("Name is required"),

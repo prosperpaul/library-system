@@ -16,8 +16,9 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ["admin", "attendant"],
-    default: "attendant",
+    // member: signs up and borrows on their own. attendant/admin: library staff.
+    enum: ["admin", "attendant", "member"],
+    default: "member",
   },
   resetPasswordToken: {
     type: String,

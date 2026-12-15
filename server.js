@@ -54,6 +54,7 @@ app.use("/authors", require("./routes/authorRoutes"));
 app.use("/books", require("./routes/bookRoutes"));
 app.use("/students", require("./routes/studentRoutes"));
 app.use("/attendants", require("./routes/attendantRoutes"));
+app.use("/users", require("./routes/userRoutes"));
 
 // Health check
 app.get("/", (req, res) => {

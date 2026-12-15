@@ -43,4 +43,12 @@ const adminOnly = (req, res, next) => {
   res.status(403).json({ message: "Access denied, admin only" });
 };
 
-module.exports = { protect, adminOnly };
+// Library staff: attendants and admins. Members only see the catalogue and their own loans.
+const staffOnly = (req, res, next) => {
+  if (req.user && (req.user.role === "admin" || req.user.role === "attendant")) {
+    return next();
+  }
+  res.status(403).json({ message: "Access denied, library staff only" });
+};
+
+module.exports = { protect, adminOnly, staffOnly };

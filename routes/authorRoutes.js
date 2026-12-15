@@ -8,12 +8,12 @@ const {
   deleteAuthor,
 } = require("../controllers/authorController");
 const { validateAuthor } = require("../middleware/validate");
-const { protect, adminOnly } = require("../middleware/auth");
+const { protect, adminOnly, staffOnly } = require("../middleware/auth");
 
-router.post("/", protect, ...validateAuthor, createAuthor);
+router.post("/", protect, staffOnly, ...validateAuthor, createAuthor);
 router.get("/", getAuthors);
 router.get("/:id", getAuthor);
-router.put("/:id", protect, ...validateAuthor, updateAuthor);
+router.put("/:id", protect, staffOnly, ...validateAuthor, updateAuthor);
 router.delete("/:id", protect, adminOnly, deleteAuthor);
 
 module.exports = router;

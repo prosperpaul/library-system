@@ -2,6 +2,7 @@ const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const codes = require("../services/loginCodes");
+const { memberRecord } = require("../services/membership");
 
 // Generate JWT token
 const generateToken = (id) => {
@@ -22,16 +23,21 @@ const register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // Never trust a role sent by the client. The very first account becomes
-    // the admin (bootstrap); everyone else is an attendant. Promote others
-    // with: node scripts/makeAdmin.js <email>
+    // the admin (bootstrap); everyone else joins as a library member. The admin
+    // makes members staff from the Accounts page (PATCH /users/:id/role).
     const isFirstUser = (await User.countDocuments()) === 0;
 
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
-      role: isFirstUser ? "admin" : "attendant",
+      role: isFirstUser ? "admin" : "member",
     });
+
+    // Their library card. If this fails it is made again on their first loan.
+    if (user.role === "member") {
+      await memberRecord(user).catch((error) => console.error("Library card not made:", error.message));
+    }
 
     if (codes.enabled()) {
       try {
@@ -176,4 +182,10 @@ const resetPassword = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-module.exports = { register, login, verifyLogin, resendLoginCode, forgotPassword, resetPassword };
+// Who is signed in now: the app checks this so a changed role shows at once.
+const me = (req, res) => {
+  const { _id, name, email, role } = req.user;
+  res.status(200).json({ _id, name, email, role });
+};
+
+module.exports = { me, register, login, verifyLogin, resendLoginCode, forgotPassword, resetPassword };

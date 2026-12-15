@@ -96,11 +96,33 @@ node scripts/addBooks.js --write   # adds the books in data/books.json
 
 It only adds: existing books are kept, and running it again adds nothing twice. Books with a free public domain copy get a "Read online" link to Project Gutenberg. Do not run `npm run seed` on a real database: it deletes every book and author first.
 
+## 🚪 Open library: who can do what
+
+Anyone can sign up. The very first account becomes the **admin**; everyone after joins as a **member**.
+
+| Role | Can do |
+|------|--------|
+| member | Browse books and authors, borrow and return books for themselves, see their own loans. Never sees who else has a book. |
+| attendant | Everything staff do: issue and return books for anyone, students, attendants, add and edit books and authors. |
+| admin | Everything above, plus delete books and authors, and change anyone's role (`/users`). |
+
+A member gets a library card (a Student record) when they sign up, so they show on the Students list. If staff already registered a student with the same email, that record is linked instead.
+
+Borrowing limits, set in `.env` (defaults shown):
+
+```
+MAX_LOANS=3    # books a member can have at once
+LOAN_DAYS=14   # days until a self-service loan is due
+```
+
+A member with an overdue book cannot borrow another until it is returned. Staff are not limited.
+
 ## 🔐 Authentication Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | /auth/register | Register a new user |
+| POST | /auth/register | Join as a member (the first account becomes admin) |
+| GET | /auth/me | The signed-in account and its current role |
 | POST | /auth/login | Login and get token, or a code challenge when sign-in codes are on |
 | POST | /auth/verify-login | Exchange the emailed 6-digit code for a token |
 | POST | /auth/resend-code | Send a new code (once a minute) |
@@ -125,8 +147,11 @@ It only adds: existing books are kept, and running it again adds nothing twice. 
 | PUT | /books/:id | Update book |
 | DELETE | /books/:id | Delete book |
 | GET | /books/overdue | Get all overdue books |
-| POST | /books/:id/borrow | Borrow a book |
-| POST | /books/:id/return | Return a book |
+| POST | /books/:id/borrow | Staff: lend a book to a student |
+| POST | /books/:id/return | Staff: mark a book returned |
+| GET | /books/mine | My loans, library card and limits |
+| POST | /books/:id/borrow-self | Member: borrow for myself (limits apply) |
+| POST | /books/:id/return-self | Member: return my own book |
 
 ## 🎓 Student Endpoints
 
@@ -142,6 +167,13 @@ It only adds: existing books are kept, and running it again adds nothing twice. 
 |--------|----------|-------------|
 | POST | /attendants | Create an attendant |
 | GET | /attendants | Get all attendants |
+
+## 🛡️ Account Endpoints (admin only)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /users | All accounts with their roles |
+| PATCH | /users/:id/role | Set role: `member`, `attendant` or `admin` (not your own) |
 
 ## 📤 Borrow a Book
 

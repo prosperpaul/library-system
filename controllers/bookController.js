@@ -1,6 +1,20 @@
 const Book = require("../models/Book");
 const Student = require("../models/Student");
 const LibraryAttendant = require("../models/LibraryAttendant");
+const { MAX_LOANS, LOAN_DAYS, memberRecord, findMemberRecord } = require("../services/membership");
+
+const isStaff = (user) => user.role === "admin" || user.role === "attendant";
+
+// Members see whether a book is out, but not who has it: only that it is theirs.
+async function forViewer(req, books) {
+  if (isStaff(req.user)) return books;
+  const me = await findMemberRecord(req.user).select("_id").lean();
+  const myId = me && String(me._id);
+  return books.map(({ borrowedBy, issuedBy, ...book }) => {
+    const owner = borrowedBy && String(borrowedBy._id || borrowedBy);
+    return { ...book, borrowedBy: null, mine: Boolean(myId && owner === myId) };
+  });
+}
 
 // Create book
 const createBook = async (req, res) => {
@@ -41,7 +55,7 @@ const getBooks = async (req, res) => {
       total,
       page,
       totalPages: Math.ceil(total / limit),
-      books,
+      books: await forViewer(req, books),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -59,7 +73,8 @@ const getBook = async (req, res) => {
 
     if (!book) return res.status(404).json({ message: "Book not found" });
 
-    res.status(200).json(book);
+    const [shown] = await forViewer(req, [book]);
+    res.status(200).json(shown);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -140,6 +155,80 @@ const returnBook = async (req, res) => {
   }
 };
 
+// A member borrows a book for themselves, within the library's limits.
+const borrowSelf = async (req, res) => {
+  try {
+    const student = await memberRecord(req.user);
+    // Due dates are whole days (midnight UTC), as when staff pick one.
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const [onLoan, late] = await Promise.all([
+      Book.countDocuments({ status: "OUT", borrowedBy: student._id }),
+      Book.exists({ status: "OUT", borrowedBy: student._id, returnDate: { $lt: today } }),
+    ]);
+    if (late) {
+      return res.status(403).json({ message: "You have an overdue book. Return it before borrowing another." });
+    }
+    if (onLoan >= MAX_LOANS) {
+      return res.status(403).json({ message: `You can have ${MAX_LOANS} books at a time. Return one to borrow this.` });
+    }
+
+    const returnDate = new Date(today.getTime() + LOAN_DAYS * 24 * 60 * 60 * 1000);
+    // Only an IN book changes, so two people can never borrow the same copy.
+    const book = await Book.findOneAndUpdate(
+      { _id: req.params.id, status: "IN" },
+      { $set: { status: "OUT", borrowedBy: student._id, issuedBy: null, returnDate } },
+      { new: true },
+    ).populate("authors").lean();
+
+    if (!book) {
+      const exists = await Book.exists({ _id: req.params.id });
+      if (!exists) return res.status(404).json({ message: "Book not found" });
+      return res.status(409).json({ message: "Someone has just borrowed this book." });
+    }
+    const [shown] = await forViewer(req, [book]);
+    res.status(200).json({ message: "Book borrowed successfully", book: shown });
+  } catch (error) {
+    if (error.name === "CastError") return res.status(404).json({ message: "Book not found" });
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// A member returns one of their own books.
+const returnSelf = async (req, res) => {
+  try {
+    const student = await findMemberRecord(req.user).select("_id").lean();
+    const book = student && await Book.findOneAndUpdate(
+      { _id: req.params.id, status: "OUT", borrowedBy: student._id },
+      { $set: { status: "IN", borrowedBy: null, issuedBy: null, returnDate: null } },
+      { new: true },
+    ).populate("authors").lean();
+    if (!book) return res.status(404).json({ message: "You do not have this book on loan." });
+    res.status(200).json({ message: "Book returned successfully", book: { ...book, mine: false } });
+  } catch (error) {
+    if (error.name === "CastError") return res.status(404).json({ message: "Book not found" });
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// The signed-in person's loans and the limits that apply to them.
+const myLoans = async (req, res) => {
+  try {
+    const student = await findMemberRecord(req.user).lean();
+    const books = student
+      ? await Book.find({ status: "OUT", borrowedBy: student._id }).populate("authors").sort({ returnDate: 1 }).lean()
+      : [];
+    res.status(200).json({
+      card: student ? student.studentId : null,
+      maxLoans: MAX_LOANS,
+      loanDays: LOAN_DAYS,
+      books: books.map(({ borrowedBy, issuedBy, ...b }) => ({ ...b, borrowedBy: null, mine: true })),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // Get overdue books
 const getOverdueBooks = async (req, res) => {
   try {
@@ -167,5 +256,8 @@ module.exports = {
   deleteBook, 
   borrowBook, 
   returnBook,
-  getOverdueBooks
+  getOverdueBooks,
+  borrowSelf,
+  returnSelf,
+  myLoans,
 };
